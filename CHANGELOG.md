@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-09
+
 ### Added
 
 - **Safer entry writes (Pro).** The plugin now replaces Craft's own entries adapter, the code behind `elements_create` and `elements_update` for entries, adding three things for agents that write content:
