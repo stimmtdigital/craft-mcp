@@ -52,6 +52,14 @@ class Settings extends Model {
     public ?int $previewTokenDuration = null;
 
     /**
+     * How entry writes through Craft's elements_create and elements_update
+     * land on the Pro edition: 'live' keeps Craft's own behaviour, 'draft'
+     * puts every write on a draft for a person to review and publish. An
+     * agent can still ask for the other mode on a single write.
+     */
+    public string $entryWriteMode = 'live';
+
+    /**
      * @return array<int, array<int|string, mixed>>
      */
     #[Override]
@@ -61,6 +69,7 @@ class Settings extends Model {
             [['maxResponseBytes'], 'integer', 'min' => 1024],
             [['previewTokenDuration'], 'integer', 'min' => 60, 'skipOnEmpty' => true],
             [['disabledTools'], 'each', 'rule' => ['string']],
+            [['entryWriteMode'], 'in', 'range' => ['live', 'draft']],
         ];
     }
 }

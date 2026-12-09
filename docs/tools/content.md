@@ -243,6 +243,30 @@ Refused, with a message that says why: ids that are not nested entries, draft or
 
 ---
 
+## Safer entry writes (Pro)
+
+On Pro, the plugin replaces Craft's own entries adapter, the code behind `elements_create` and `elements_update` for entries, with one that adds three things. Everything else about those tools is Craft's.
+
+**Drafts as a setting.** With `'entryWriteMode' => 'draft'` in `config/craft-mcp.php`, `elements_create` saves a new entry as an unpublished draft and `elements_update` puts the change on a new draft of the entry, so a person reviews it before it goes live (with `stimmt_drafts_diff`, then `stimmt_drafts_publish`). Updating an existing draft keeps writing to that draft. The default, `'live'`, is Craft's own behaviour. An agent can choose the other mode for one call:
+
+```json
+{"type": "entries", "id": 51816, "attributes": {"title": "New title", "writeMode": "draft"}}
+```
+
+A refused write never leaves an empty draft behind.
+
+**Conflict checks.** `elements_update` accepts `attributes.expectedDateUpdated`: the `dateUpdated` the agent read with `elements_get`. If the entry changed since, the write is refused with the current `dateUpdated`, so an agent cannot overwrite someone else's edit with stale content.
+
+**Natural keys in relation fields.** Entries, Assets, Categories, Tags and Users fields accept natural keys next to ids, at the top level of `fields`:
+
+```json
+{"fields": {"relatedPosts": [{"section": "news", "slug": "launch"}, 12]}}
+```
+
+A key that matches nothing, or more than one element, is refused with the field named, never dropped or guessed. Keys inside Matrix blocks still take ids; use `stimmt_refs_resolve` there.
+
+On Lite, Craft's own adapter stays: writes save live, and `writeMode` and `expectedDateUpdated` are refused as unknown attributes.
+
 ## Payload format
 
 `stimmt_nested_entries_create` takes its `fields` in this format, and `stimmt_globals_list` and `stimmt_drafts_publish` return field values in it. Field translators registered by other plugins extend it (see [Extending](../extending.md)).

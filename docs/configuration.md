@@ -39,6 +39,7 @@ return [
     // How long a stimmt_entries_preview_url link stays valid, in seconds.
     // Minimum 60. null uses Craft's defaultTokenDuration.
     'previewTokenDuration' => null,
+    'entryWriteMode' => 'live',
 ];
 ```
 
@@ -49,6 +50,7 @@ return [
 | `enableDangerousTools` | `true`, `false` in production | Hides the four tools marked dangerous in the [Tools Reference](tools/README.md) |
 | `maxResponseBytes` | `1048576` | Largest response, in bytes, that `stimmt_logs_read`, `stimmt_db_query`, `stimmt_db_schema`, `stimmt_graphql_query` and the [review](tools/review.md), [operations](tools/operations.md) (except `stimmt_health`) and [plugin integration](tools/integrations.md) tools return. Above it they refuse and ask for a narrower request |
 | `previewTokenDuration` | `null` | Lifetime of preview links. `null` falls back to Craft's `defaultTokenDuration` |
+| `entryWriteMode` | `'live'` | Pro: how entry writes through Craft's `elements_create` and `elements_update` land. `'live'` is Craft's own behaviour; `'draft'` puts every write on a draft for a person to review. An agent can pick the other mode per call with `attributes.writeMode`. See [Safer entry writes](tools/content.md#safer-entry-writes-pro) |
 
 ## Production
 

@@ -20,6 +20,7 @@ it('has exactly the v2 property set', function () {
         'enableDangerousTools',
         'maxResponseBytes',
         'previewTokenDuration',
+        'entryWriteMode',
     ]);
 });
 

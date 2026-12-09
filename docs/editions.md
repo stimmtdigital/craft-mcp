@@ -20,6 +20,7 @@ Everything in Lite, plus:
 | Tool | What it does |
 |------|--------------|
 | `stimmt_drafts_diff` | Field by field, what a draft changes compared with its live entry |
+| Safer entry writes | Drafts as a setting (`entryWriteMode`), conflict checks with `expectedDateUpdated`, and natural keys in relation fields, on Craft's own `elements_create` and `elements_update`. See [Safer entry writes](tools/content.md#safer-entry-writes-pro) |
 | `stimmt_drafts_publish` | Publish a draft after validating it as live content, the way the control panel does. Craft's own `drafts_apply` does not, so a draft missing a required field can go live through it |
 | `stimmt_entries_untranslated` | Entries whose content on a site is empty or still the same as the source site |
 | `stimmt_links_broken` | Links to entries, assets or categories that are deleted or not live |

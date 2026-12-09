@@ -11,6 +11,7 @@ use craft\console\controllers\McpController as CraftConsoleMcpController;
 use craft\controllers\McpController as CraftMcpController;
 use craft\events\RegisterComponentTypesEvent;
 use craft\mcp\AdminInstructions;
+use craft\mcp\elements\ElementAdapterRegistry;
 use craft\services\Mcp as CraftMcp;
 use craft\web\View;
 use Override;
@@ -20,6 +21,7 @@ use stimmt\craft\Mcp\integration\Gate;
 use stimmt\craft\Mcp\integration\Instructions;
 use stimmt\craft\Mcp\integration\Status;
 use stimmt\craft\Mcp\models\Settings;
+use stimmt\craft\Mcp\writes\EntryWriteAdapter;
 use yii\base\Controller;
 use yii\base\Event;
 
@@ -76,6 +78,13 @@ class Mcp extends BasePlugin {
 
         Event::on(CraftMcp::class, CraftMcp::EVENT_REGISTER_CAPABILITY_TYPES, static function (RegisterComponentTypesEvent $event): void {
             array_push($event->types, ...Capabilities::classes());
+        });
+        Event::on(ElementAdapterRegistry::class, ElementAdapterRegistry::EVENT_REGISTER_ADAPTERS, static function (RegisterComponentTypesEvent $event): void {
+            // Registered under Craft's own 'entries' handle after Craft's
+            // adapter, so it replaces it. Lite keeps Craft's behaviour.
+            if (self::settings()->enabled && self::currentEdition()->atLeast(Edition::Pro)) {
+                $event->types[] = EntryWriteAdapter::class;
+            }
         });
         Event::on(CraftMcp::class, CraftMcp::EVENT_DISCOVERING_CAPABILITY, Gate::onDiscovering(...));
         Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, Instructions::onCollect(...));

@@ -48,6 +48,7 @@ final class Instructions {
         return [
             '- stimmt_drafts_diff shows field by field what a draft changes before it is published; show it to the person reviewing.',
             '- Publish drafts with stimmt_drafts_publish rather than drafts_apply: it validates the draft as live content first, so a required field cannot go live empty.',
+            '- Entry writes through elements_create and elements_update accept attributes.writeMode ("draft" or "live", default from the install\'s entryWriteMode setting) and attributes.expectedDateUpdated (refused if the entry changed since you read it); relation fields accept natural keys as well as ids. elements_schema notes say which mode this install uses.',
             '- Content health: stimmt_entries_untranslated finds translation gaps between sites, stimmt_links_broken finds links to deleted or unpublished content, stimmt_assets_unused finds files nothing refers to (never delete them without asking). stimmt_activity_recent shows who changed what.',
             '- Where Retour, SEOmatic or Formie is installed: stimmt_redirects_404s, stimmt_seo_gaps and stimmt_forms_failures. For a client report over a period, admins use stimmt_maintenance_report and summarise it.',
             '- stimmt_entries_copy_to_site copies an entry to another site, and stimmt_nested_entries_create and stimmt_nested_entries_move add or reposition one Matrix block without rewriting the field.',

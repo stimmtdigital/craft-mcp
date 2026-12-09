@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Safer entry writes (Pro).** The plugin now replaces Craft's own entries adapter, the code behind `elements_create` and `elements_update` for entries, adding three things for agents that write content:
+  - **Drafts as a setting:** `'entryWriteMode' => 'draft'` in `config/craft-mcp.php` puts every entry write on a draft for a person to review: a new entry becomes an unpublished draft, an update a new draft of the entry. The default, `'live'`, keeps Craft's own behaviour, so nothing changes for an install that does not set it. An agent can choose the other mode for one call with `attributes.writeMode`
+  - **Conflict checks:** `elements_update` accepts `attributes.expectedDateUpdated` and refuses the write when the entry changed after the agent read it, naming the current `dateUpdated`
+  - **Natural keys in relation fields:** `{"section","slug"}`, `{"volume","filename"}`, `{"group","slug"}` and `{"username"}` are accepted next to ids. A key that matches nothing or several elements is refused with the field named
+- A refused write leaves no empty draft behind. On Lite, Craft's own adapter stays unchanged
+
 ## [2.0.1] - 2026-11-17
 
 2.0.1 settles what each edition is for. **Lite** is the free toolkit for investigating an install: what is happening technically, and why. **Pro** is the edition for managing and maintaining sites: reviewing content before and after it goes live, reporting on a site, and the content tools Craft's own MCP server does not have.
