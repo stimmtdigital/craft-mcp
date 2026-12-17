@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The connection check now compares the scheme, host and port of the server's address with the configured base URLs, not the host alone: a forged Host header could still name another port on the same machine. An address carrying a username or password is never checked
+
 ## [2.3.1] - 2026-12-17
 
 ### Security

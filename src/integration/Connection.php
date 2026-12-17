@@ -77,12 +77,28 @@ final class Connection {
      * @param list<string> $baseUrls Configured site and control panel base URLs, environment variables resolved
      */
     public static function isConfiguredHost(string $url, array $baseUrls): bool {
-        $host = parse_url($url, PHP_URL_HOST);
-        if (!is_string($host) || $host === '') {
+        $origin = self::origin($url);
+        if ($origin === null) {
             return false;
         }
 
-        return array_any($baseUrls, fn ($baseUrl) => !str_contains($baseUrl, '@') && strcasecmp((string) parse_url($baseUrl, PHP_URL_HOST), $host) === 0);
+        return array_any($baseUrls, static fn (string $baseUrl): bool => !str_contains($baseUrl, '@') && self::origin($baseUrl) === $origin);
+    }
+
+    /**
+     * Scheme, host and effective port: a configured host on another port is
+     * another service. A URL carrying credentials is never one to probe.
+     */
+    private static function origin(string $url): ?string {
+        $parts = parse_url($url);
+        if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
+
+        return $scheme . '://' . strtolower($parts['host']) . ':' . $port;
     }
 
     public static function unconfiguredHost(): Check {

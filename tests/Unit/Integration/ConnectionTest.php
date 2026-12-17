@@ -129,5 +129,10 @@ describe('Connection::isConfiguredHost()', function () {
         // @web resolves from the request itself, so it proves nothing.
         'an alias' => ['https://evil.test/ai/auth', ['@web/'], false],
         'nothing configured' => ['https://cms.example.com/ai', [], false],
+        'the default port spelled out' => ['https://cms.example.com:443/ai', ['https://cms.example.com'], true],
+        // A forged Host header can carry a port: another service on the same machine.
+        'another port' => ['https://cms.example.com:6379/ai', ['https://cms.example.com'], false],
+        'another scheme' => ['http://cms.example.com/ai', ['https://cms.example.com'], false],
+        'credentials in the url' => ['https://user:pw@cms.example.com/ai', ['https://cms.example.com'], false],
     ]);
 });
