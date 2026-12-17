@@ -37,7 +37,7 @@ final class Connection {
      * learns to start the login. Anything else means something in front of
      * Craft, or Craft itself, will stop the client before the login.
      */
-    public static function probe(ClientInterface $client, string $url): Check {
+    public static function probe(ClientInterface $client, string $url, bool $withDetail): Check {
         try {
             $response = $client->request('POST', $url, [
                 'http_errors' => false,
@@ -57,10 +57,41 @@ final class Connection {
                 ],
             ]);
         } catch (GuzzleException $exception) {
-            return self::reachability(null, '', $exception->getMessage(), $url);
+            // WHY admins only: a network error describes the server's own
+            // network (refused, timed out, which address), which is not an
+            // editor's business.
+            return self::reachability(null, '', $withDetail ? $exception->getMessage() : Craft::t('mcp', 'no answer'), $url);
         }
 
         return self::reachability($response->getStatusCode(), $response->getHeaderLine('WWW-Authenticate'), null, $url);
+    }
+
+    /**
+     * Whether the URL's host is one the site's configuration names.
+     *
+     * WHY: Craft builds the server's URL from the current request's host
+     * wherever no base URL is configured, and a request's Host header is the
+     * sender's to choose. Probing only configured hosts keeps the check from
+     * being pointed at another machine.
+     *
+     * @param list<string> $baseUrls Configured site and control panel base URLs, environment variables resolved
+     */
+    public static function isConfiguredHost(string $url, array $baseUrls): bool {
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!is_string($host) || $host === '') {
+            return false;
+        }
+
+        return array_any($baseUrls, fn ($baseUrl) => !str_contains($baseUrl, '@') && strcasecmp((string) parse_url($baseUrl, PHP_URL_HOST), $host) === 0);
+    }
+
+    public static function unconfiguredHost(): Check {
+        return new Check(
+            Craft::t('mcp', 'Connection'),
+            Level::Warning,
+            Craft::t('mcp', 'Not checked: the server address is not on a host set in this site’s configuration.'),
+            Craft::t('mcp', 'Set the site’s base URL, or baseCpUrl for the control panel, to a full URL (for example through an environment variable) to enable this check.'),
+        );
     }
 
     public static function reachability(?int $status, string $challenge, ?string $error, string $url): Check {

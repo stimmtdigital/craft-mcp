@@ -39,4 +39,7 @@ return [
     'Ask your host to pass POST requests on {path} and /.well-known/ through to Craft, uncached.' => 'Vraag je hostingpartij om POST-verzoeken op {path} en /.well-known/ ongecachet door te laten naar Craft.',
     '{url} answered {status} where it should ask for a login (401).' => '{url} antwoordde {status} waar het om een login had moeten vragen (401).',
     'Check that the MCP server is on under Settings → MCP and that nothing in front of Craft (a proxy, firewall or redirect) answers on {path}.' => 'Controleer of de MCP-server aanstaat onder Instellingen → MCP en of er niets voor Craft (een proxy, firewall of redirect) antwoordt op {path}.',
+    'no answer' => 'geen antwoord',
+    'Not checked: the server address is not on a host set in this site’s configuration.' => 'Niet gecontroleerd: het serveradres staat niet op een host die in de configuratie van deze website is ingesteld.',
+    'Set the site’s base URL, or baseCpUrl for the control panel, to a full URL (for example through an environment variable) to enable this check.' => 'Stel de basis-URL van de website, of baseCpUrl voor het controlepaneel, in als volledige URL (bijvoorbeeld via een omgevingsvariabele) om deze controle aan te zetten.',
 ];

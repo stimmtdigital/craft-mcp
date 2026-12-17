@@ -6,6 +6,7 @@ namespace stimmt\craft\Mcp\controllers;
 
 use Craft;
 use craft\elements\User;
+use craft\helpers\App;
 use craft\mcp\Settings as CraftMcpSettings;
 use craft\web\Controller;
 use stimmt\craft\Mcp\integration\Connection;
@@ -48,9 +49,36 @@ final class ConnectController extends Controller {
             return $this->asJson(['level' => 'error', 'message' => Craft::t('mcp', 'The MCP server is off.'), 'fix' => null]);
         }
 
-        $check = Connection::probe(Craft::createGuzzleClient(), $craft->url($craft->authorizationRoute));
+        $url = $craft->url($craft->authorizationRoute);
+        $check = Connection::isConfiguredHost($url, $this->configuredBaseUrls())
+            ? Connection::probe(Craft::createGuzzleClient(), $url, $this->isAdmin())
+            : Connection::unconfiguredHost();
 
         return $this->asJson(['level' => $check->level->value, 'message' => $check->message, 'fix' => $check->fix]);
+    }
+
+    /**
+     * The site and control panel base URLs as configured, with environment
+     * variables read but aliases such as @web left alone: an alias resolves
+     * from the current request, which is what the host check guards against.
+     *
+     * @return list<string>
+     */
+    private function configuredBaseUrls(): array {
+        $raw = [Craft::$app->getConfig()->getGeneral()->baseCpUrl];
+        foreach (Craft::$app->getSites()->getAllSites() as $site) {
+            $raw[] = $site->getBaseUrl(false);
+        }
+
+        $urls = [];
+        foreach ($raw as $value) {
+            $value = is_string($value) && str_starts_with($value, '$') ? App::env(substr($value, 1)) : $value;
+            if (is_string($value) && $value !== '') {
+                $urls[] = $value;
+            }
+        }
+
+        return $urls;
     }
 
     private function isAdmin(): bool {

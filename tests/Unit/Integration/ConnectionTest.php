@@ -84,7 +84,7 @@ describe('Connection::probe()', function () {
 
     it('opens with an unauthenticated MCP initialize POST, as a client does', function () use ($client) {
         $sent = [];
-        Connection::probe($client([new Response(401, ['WWW-Authenticate' => 'Bearer realm="mcp"'])], $sent), 'https://cms.example.com/ai/auth');
+        Connection::probe($client([new Response(401, ['WWW-Authenticate' => 'Bearer realm="mcp"'])], $sent), 'https://cms.example.com/ai/auth', true);
 
         $request = $sent[0]['request'];
         expect($request->getMethod())->toBe('POST')
@@ -95,14 +95,39 @@ describe('Connection::probe()', function () {
     it('reads the status and challenge of the answer', function () use ($client) {
         $sent = [];
 
-        expect(Connection::probe($client([new Response(401, ['WWW-Authenticate' => 'Bearer realm="mcp"'])], $sent), 'https://x.test/ai')->level)->toBe(Level::Ok)
-            ->and(Connection::probe($client([new Response(405)], $sent), 'https://x.test/ai')->level)->toBe(Level::Error);
+        expect(Connection::probe($client([new Response(401, ['WWW-Authenticate' => 'Bearer realm="mcp"'])], $sent), 'https://x.test/ai', true)->level)->toBe(Level::Ok)
+            ->and(Connection::probe($client([new Response(405)], $sent), 'https://x.test/ai', true)->level)->toBe(Level::Error);
     });
 
     it('turns a network failure into a warning instead of throwing', function () use ($client) {
         $sent = [];
         $failure = new ConnectException('Connection refused', new Request('POST', 'https://x.test/ai'));
 
-        expect(Connection::probe($client([$failure], $sent), 'https://x.test/ai')->level)->toBe(Level::Warning);
+        expect(Connection::probe($client([$failure], $sent), 'https://x.test/ai', true)->level)->toBe(Level::Warning);
     });
+
+    // The error describes the server's own network: admins only.
+    it('names the network error to admins only', function () use ($client) {
+        $sent = [];
+        $failure = static fn (): ConnectException => new ConnectException('Connection refused to 10.0.0.5', new Request('POST', 'https://x.test/ai'));
+
+        expect(Connection::probe($client([$failure()], $sent), 'https://x.test/ai', true)->message)->toContain('10.0.0.5')
+            ->and(Connection::probe($client([$failure()], $sent), 'https://x.test/ai', false)->message)->not->toContain('10.0.0.5');
+    });
+});
+
+// Craft builds the address from the request's host where no base URL is
+// configured, and the Host header is the sender's to choose.
+describe('Connection::isConfiguredHost()', function () {
+    it('allows only hosts the configuration names', function (string $url, array $baseUrls, bool $allowed) {
+        expect(Connection::isConfiguredHost($url, $baseUrls))->toBe($allowed);
+    })->with([
+        'the site host' => ['https://cms.example.com/ai/auth', ['https://cms.example.com/'], true],
+        'case differs' => ['https://CMS.example.com/ai/auth', ['https://cms.example.com'], true],
+        'the control panel host among others' => ['https://admin.example.com/ai', ['https://example.com', 'https://admin.example.com'], true],
+        'a host nothing names' => ['https://internal.local/ai/auth', ['https://cms.example.com/'], false],
+        // @web resolves from the request itself, so it proves nothing.
+        'an alias' => ['https://evil.test/ai/auth', ['@web/'], false],
+        'nothing configured' => ['https://cms.example.com/ai', [], false],
+    ]);
 });
