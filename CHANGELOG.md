@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-17
+
 ### Changed
 
 - The setup instructions moved from their own page in the sidebar to the plugin's settings screen (Settings → Plugins → Craft MCP), which now opens on three tabs:
