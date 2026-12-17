@@ -1,0 +1,133 @@
+{# How someone with control panel access connects Claude, ChatGPT or Claude Code to this site. Setup checks below are for admins only. #}
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'AI assistants'|t('mcp') %}
+{% set isAdmin = currentUser.admin %}
+
+{% macro statusClass(level) %}{{ level == 'ok' ? 'green' : (level == 'error' ? 'red' : (level == 'warning' ? 'orange' : '')) }}{% endmacro %}
+
+{% block content %}
+<div class="readable">
+    <p>{{ 'Connect Claude, ChatGPT or another AI assistant to this site. The assistant works with your own Craft account: it sees and changes only what you are allowed to.'|t('mcp') }}</p>
+
+    {% if not enabled %}
+        <div class="readable" style="margin-bottom: var(--xl)">
+            <p class="warning with-icon">
+                {% if isAdmin %}
+                    {{ 'The MCP server is off, so no assistant can connect yet. Turn it on under <a href="{url}">Settings → MCP</a>.'|t('mcp', { url: url('settings/mcp') })|raw }}
+                {% else %}
+                    {{ 'The MCP server is off, so no assistant can connect yet. Ask your administrator to turn it on.'|t('mcp') }}
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+
+    {{ forms.copytextField({
+        label: 'Server address'|t('mcp'),
+        instructions: 'Paste this address into your AI assistant.'|t('mcp'),
+        id: 'mcp-url',
+        value: url,
+        class: 'code',
+    }) }}
+
+    <hr>
+
+    <h2>{{ 'Claude (claude.ai, Claude Desktop and the mobile apps)'|t('mcp') }}</h2>
+    <ol>
+        <li>{{ 'In Claude, open <strong>Settings → Connectors</strong> and click <strong>Add custom connector</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Give it a name, paste the server address above and click <strong>Add</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Click <strong>Connect</strong>, log in to Craft with your own account and allow access.'|t('mcp')|raw }}</li>
+    </ol>
+    <p>{{ 'A connector added on claude.ai also works in Claude Desktop and the mobile apps.'|t('mcp') }}</p>
+    <p class="light">{{ 'On a Team or Enterprise plan, an owner first adds the connector under <strong>Organization settings → Connectors</strong>. Every member then clicks Connect and logs in with their own Craft account.'|t('mcp')|raw }}</p>
+
+    <hr>
+
+    <h2>{{ 'ChatGPT'|t('mcp') }}</h2>
+    <ol>
+        <li>{{ 'Go to <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">chatgpt.com/plugins</a>, click <strong>+</strong> and choose <strong>Add custom MCP server</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Give it a name, choose <strong>Public endpoint</strong> as the connection and paste the server address above. Choose OAuth for authentication.'|t('mcp')|raw }}</li>
+        <li>{{ 'Tick <strong>I understand and want to continue</strong> and click <strong>Create as a plugin</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Log in to Craft with your own account and allow access.'|t('mcp') }}</li>
+    </ol>
+
+    <hr>
+
+    <h2>{{ 'Claude Code'|t('mcp') }}</h2>
+    {{ forms.copytextField({
+        label: 'Run in your terminal'|t('mcp'),
+        id: 'mcp-claude-code',
+        value: claudeCode,
+        class: 'code',
+    }) }}
+    <p>{{ 'Then type <code>/mcp</code> in Claude Code, choose the server and log in to Craft.'|t('mcp')|raw }}</p>
+
+    <hr>
+
+    <h2>{{ 'Check'|t('mcp') }}</h2>
+    <p>{{ 'Checks that the server address answers the way an AI assistant expects.'|t('mcp') }}</p>
+    <div class="flex">
+        <button type="button" class="btn" id="mcp-check">{{ 'Check connection'|t('mcp') }}</button>
+        <div id="mcp-check-spinner" class="spinner hidden"></div>
+    </div>
+    <p id="mcp-check-result" class="hidden" role="status" style="margin-top: var(--m)"></p>
+
+    {% if checks is not empty %}
+        <h3 style="margin-top: var(--xl)">{{ 'Setup checks'|t('mcp') }}</h3>
+        <p class="light">{{ 'Only admins see these.'|t('mcp') }}</p>
+        <table class="data fullwidth">
+            <tbody>
+            {% for check in checks %}
+                <tr>
+                    <th scope="row" style="width: 12rem">
+                        <span class="status {{ _self.statusClass(check.level.value) }}"></span>
+                        {{ check.label }}
+                    </th>
+                    <td>
+                        {{ check.message }}
+                        {% if check.fix %}<br><strong>{{ 'Fix:'|t('mcp') }}</strong> {{ check.fix }}{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% js %}
+(() => {
+    const button = document.getElementById('mcp-check');
+    const spinner = document.getElementById('mcp-check-spinner');
+    const result = document.getElementById('mcp-check-result');
+    const classes = { ok: 'green', warning: 'orange', error: 'red' };
+
+    const show = (level, message, fix) => {
+        result.replaceChildren();
+        const dot = document.createElement('span');
+        dot.className = 'status ' + (classes[level] || '');
+        result.append(dot, document.createTextNode(message));
+        if (fix) {
+            const strong = document.createElement('strong');
+            strong.textContent = {{ 'Fix:'|t('mcp')|json_encode|raw }} + ' ';
+            result.append(document.createElement('br'), strong, document.createTextNode(fix));
+        }
+        result.classList.remove('hidden');
+    };
+
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        spinner.classList.remove('hidden');
+        try {
+            const { data } = await Craft.sendActionRequest('POST', 'mcp/connect/check');
+            show(data.level, data.message, data.fix);
+        } catch (e) {
+            show('error', {{ 'The check could not run.'|t('mcp')|json_encode|raw }}, null);
+        } finally {
+            button.disabled = false;
+            spinner.classList.add('hidden');
+        }
+    });
+})();
+{% endjs %}

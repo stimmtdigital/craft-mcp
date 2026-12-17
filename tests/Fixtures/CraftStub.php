@@ -30,5 +30,20 @@ if (!class_exists('Craft', false)) {
 
         public static function error(mixed $message, string $category = 'application'): void {
         }
+
+        /**
+         * What the real Craft does without an application: the message in its
+         * source language, placeholders filled in.
+         *
+         * @param array<string, mixed> $params
+         */
+        public static function t(string $category, string $message, array $params = [], ?string $language = null): string {
+            $pairs = [];
+            foreach ($params as $name => $value) {
+                $pairs['{' . $name . '}'] = (string) $value;
+            }
+
+            return strtr($message, $pairs);
+        }
     }
 }

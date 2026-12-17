@@ -10,9 +10,11 @@ use craft\base\Plugin as BasePlugin;
 use craft\console\controllers\McpController as CraftConsoleMcpController;
 use craft\controllers\McpController as CraftMcpController;
 use craft\events\RegisterComponentTypesEvent;
+use craft\events\RegisterUrlRulesEvent;
 use craft\mcp\AdminInstructions;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\services\Mcp as CraftMcp;
+use craft\web\UrlManager;
 use craft\web\View;
 use Override;
 use stimmt\craft\Mcp\enums\Edition;
@@ -61,6 +63,12 @@ class Mcp extends BasePlugin {
      */
     public bool $hasReadOnlyCpSettings = true;
 
+    /**
+     * The "AI assistants" page, where people connect Claude, ChatGPT or
+     * Claude Code. Editors reach it with the plugin's access permission.
+     */
+    public bool $hasCpSection = true;
+
     private static ?Settings $loadedSettings = null;
 
     /**
@@ -95,6 +103,22 @@ class Mcp extends BasePlugin {
         });
         Event::on(CraftMcp::class, CraftMcp::EVENT_DISCOVERING_CAPABILITY, Gate::onDiscovering(...));
         Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, Instructions::onCollect(...));
+        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, static function (RegisterUrlRulesEvent $event): void {
+            $event->rules['mcp'] = 'mcp/connect/index';
+        });
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    #[Override]
+    public function getCpNavItem(): ?array {
+        $item = parent::getCpNavItem();
+        if ($item !== null) {
+            $item['label'] = Craft::t('mcp', 'AI assistants');
+        }
+
+        return $item;
     }
 
     /**

@@ -15,6 +15,18 @@ Clients that sign in with OAuth use Craft's **Authorization Endpoint**: Settings
 
 Open the endpoint in a browser to see the exact URL, together with ready-made setup commands for several clients.
 
+### The AI assistants page
+
+The plugin adds an **AI assistants** page to the control panel's sidebar, for the people who will connect. It shows:
+
+- the URL, with a copy button
+- step-by-step instructions for Claude, ChatGPT and Claude Code, with the Claude Code command ready to copy
+- a **Check connection** button
+
+The check sends the request a client opens with and expects Craft's login challenge back. It names the cause when a proxy refuses it: a cache such as Varnish answering 405 to POST is the common one.
+
+Editors reach the page with the **Access Craft MCP** permission. Admins also see the setup checks there. The page is in English and Dutch.
+
 If the endpoint is inside the control panel, only users with control panel access can connect.
 
 ## Claude (web, Desktop and mobile)
@@ -42,7 +54,10 @@ Or run Craft's stdio server locally, with no login: see [stdio](#stdio-local-too
 
 ## ChatGPT
 
-ChatGPT connects to remote MCP servers as custom connectors, which it offers in developer mode. Add a connector with the URL above and choose OAuth as the authentication; ChatGPT then opens Craft's login and consent screens like Claude does.
+1. Go to [chatgpt.com/plugins](https://chatgpt.com/plugins), click **+** and choose **Add custom MCP server**.
+2. Give it a name, choose **Public endpoint** as the connection and paste the URL. Choose OAuth for authentication.
+3. Tick **I understand and want to continue** and click **Create as a plugin**.
+4. ChatGPT opens Craft's login and consent screens, as Claude does.
 
 ChatGPT connects from OpenAI's servers, so the site must be reachable on the public internet over HTTPS. A local `.ddev.site` or `localhost` address will not work.
 

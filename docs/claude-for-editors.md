@@ -6,7 +6,7 @@ A short guide for editors. Once your site's administrator has turned on Craft's 
 
 You need two things from your site's administrator:
 
-- **The connector URL.** It looks like `https://cms.your-site.com/admin/ai/auth`.
+- **The connector URL.** It looks like `https://cms.your-site.com/admin/ai/auth`. With control panel access you find it yourself, with a copy button, on the **AI assistants** page in the sidebar.
 - **A Craft account** you can log in with. If the URL contains your control panel address (such as `/admin/`), the account also needs access to the control panel.
 
 You also need a Claude account. Free, Pro and Max accounts can add the connector themselves; on Team and Enterprise an Owner adds it once for everyone (see below).

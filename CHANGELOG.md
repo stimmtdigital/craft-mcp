@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An **AI assistants** page in the control panel's sidebar, for the people who connect an assistant to the site. It shows:
+  - the server's URL, with a copy button
+  - step-by-step instructions for Claude (web, Desktop, mobile, and Team and Enterprise), ChatGPT and Claude Code, with the Claude Code command ready to copy
+  - a **Check connection** button. It sends the request a client opens with and names the cause when the request is refused, such as a cache in front of the site answering 405 to POST
+- Editors reach the page with the plugin's access permission. Admins also see the setup checks there
+- Dutch translations for the page
+
 ## [2.2.0] - 2026-12-17
 
 ### Added
