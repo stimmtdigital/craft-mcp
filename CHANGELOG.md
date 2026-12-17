@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The setup instructions moved from their own page in the sidebar to the plugin's settings screen (Settings → Plugins → Craft MCP), which now opens on three tabs:
+  - **Connect**: the server's URL, then a block each for Claude, ChatGPT and Claude Code
+  - **Status**: the connection check and the setup checks
+  - **Settings**: the settings form
+- The sidebar item and its access permission are gone. Where admin changes are off, only the Settings tab is read-only
+
 ## [2.3.2] - 2026-12-17
 
 ### Security

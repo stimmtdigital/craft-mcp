@@ -10,15 +10,16 @@ use craft\base\Plugin as BasePlugin;
 use craft\console\controllers\McpController as CraftConsoleMcpController;
 use craft\controllers\McpController as CraftMcpController;
 use craft\events\RegisterComponentTypesEvent;
-use craft\events\RegisterUrlRulesEvent;
+use craft\helpers\Html;
 use craft\mcp\AdminInstructions;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\services\Mcp as CraftMcp;
-use craft\web\UrlManager;
+use craft\web\Controller as WebController;
 use craft\web\View;
 use Override;
 use stimmt\craft\Mcp\enums\Edition;
 use stimmt\craft\Mcp\integration\Capabilities;
+use stimmt\craft\Mcp\integration\ConnectPage;
 use stimmt\craft\Mcp\integration\Gate;
 use stimmt\craft\Mcp\integration\Instructions;
 use stimmt\craft\Mcp\integration\SettingsForm;
@@ -27,6 +28,8 @@ use stimmt\craft\Mcp\models\Settings;
 use stimmt\craft\Mcp\writes\EntryWriteAdapter;
 use yii\base\Controller;
 use yii\base\Event;
+use yii\base\InvalidCallException;
+use yii\web\Response;
 
 /**
  * Craft MCP: developer tools, Commerce and content extras for the MCP server
@@ -63,12 +66,6 @@ class Mcp extends BasePlugin {
      */
     public bool $hasReadOnlyCpSettings = true;
 
-    /**
-     * The "AI assistants" page, where people connect Claude, ChatGPT or
-     * Claude Code. Editors reach it with the plugin's access permission.
-     */
-    public bool $hasCpSection = true;
-
     private static ?Settings $loadedSettings = null;
 
     /**
@@ -103,22 +100,6 @@ class Mcp extends BasePlugin {
         });
         Event::on(CraftMcp::class, CraftMcp::EVENT_DISCOVERING_CAPABILITY, Gate::onDiscovering(...));
         Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, Instructions::onCollect(...));
-        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, static function (RegisterUrlRulesEvent $event): void {
-            $event->rules['mcp'] = 'mcp/connect/index';
-        });
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    #[Override]
-    public function getCpNavItem(): ?array {
-        $item = parent::getCpNavItem();
-        if ($item !== null) {
-            $item['label'] = Craft::t('mcp', 'AI assistants');
-        }
-
-        return $item;
     }
 
     /**
@@ -162,13 +143,60 @@ class Mcp extends BasePlugin {
         $stored = $this->getSettings();
 
         return $view->renderTemplate('mcp/_settings', [
-            'checks' => Status::run(),
             'configFile' => self::CONFIG_FILE,
             'settings' => $stored,
             'effective' => self::settings(),
             'overrides' => SettingsForm::overrides(array_keys(self::configFileValues()), self::environment() === 'production'),
             'toolOptions' => SettingsForm::toolOptions(Capabilities::all()),
             'isPro' => self::currentEdition()->atLeast(Edition::Pro),
+        ]);
+    }
+
+    /**
+     * The settings screen in three tabs: Connect (what to paste into which
+     * AI assistant), Status (the connection check and setup checks) and
+     * Settings (the form).
+     *
+     * WHY Craft's own response is not used: it renders one block of HTML
+     * and, where admin changes are off, disables every input and button in
+     * it. The Connect and Status tabs must keep working there: their copy
+     * and check buttons change nothing.
+     */
+    #[Override]
+    public function getSettingsResponse(): mixed {
+        return $this->settingsPage(false);
+    }
+
+    #[Override]
+    public function getReadOnlySettingsResponse(): mixed {
+        return $this->settingsPage(true);
+    }
+
+    private function settingsPage(bool $readOnly): Response {
+        $view = Craft::$app->getView();
+        $controller = Craft::$app->controller;
+        if (!$view instanceof View || !$controller instanceof WebController) {
+            throw new InvalidCallException('The settings screen is rendered by a web request only.');
+        }
+
+        $html = $view->namespaceInputs(function () use ($view, $readOnly): string {
+            $form = $readOnly ? (string) Html::disableInputs(fn (): ?string => $this->settingsHtml()) : (string) $this->settingsHtml();
+
+            return Html::tag('div', $view->renderTemplate('mcp/_connect', ConnectPage::variables()), ['id' => 'mcp-connect'])
+                . Html::tag('div', $view->renderTemplate('mcp/_status', ['checks' => Status::run(), 'configFile' => self::CONFIG_FILE]), ['id' => 'mcp-status', 'class' => 'hidden'])
+                . Html::tag('div', $form, ['id' => 'mcp-settings', 'class' => 'hidden']);
+        }, 'settings');
+
+        // Craft namespaces the tab panes' ids under "settings".
+        return $controller->renderTemplate('settings/plugins/_settings.twig', [
+            'plugin' => $this,
+            'settingsHtml' => $html,
+            'readOnly' => $readOnly,
+            'tabs' => [
+                'settings-mcp-connect' => ['label' => Craft::t('mcp', 'Connect'), 'url' => '#settings-mcp-connect'],
+                'settings-mcp-status' => ['label' => Craft::t('mcp', 'Status'), 'url' => '#settings-mcp-status'],
+                'settings-mcp-settings' => ['label' => Craft::t('mcp', 'Settings'), 'url' => '#settings-mcp-settings'],
+            ],
         ]);
     }
 

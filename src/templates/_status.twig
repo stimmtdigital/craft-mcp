@@ -1,0 +1,70 @@
+{# The Status tab: whether an assistant can reach the server, and whether Craft's MCP server and the plugin are set up to work together. #}
+{# Ids are written plain and namespaced by Craft afterwards; the script runs on the namespaced ones. #}
+{% set buttonId = 'mcp-check'|namespaceInputId %}
+{% set resultId = 'mcp-check-result'|namespaceInputId %}
+
+<h2>{{ 'Connection'|t('mcp') }}</h2>
+<p>{{ 'Sends the request an AI assistant opens with, and checks that the server answers by asking for a login.'|t('mcp') }}</p>
+<div class="flex">
+    <button type="button" class="btn" id="mcp-check">{{ 'Check connection'|t('mcp') }}</button>
+    <div class="spinner hidden" id="mcp-check-spinner"></div>
+</div>
+<p id="mcp-check-result" class="hidden" role="status" style="margin-top: var(--m)"></p>
+
+<hr>
+
+<h2>{{ 'Setup checks'|t('mcp') }}</h2>
+<p>{{ 'Whether Craft’s MCP server and this plugin work together. These use the settings in effect, including config/{file}.'|t('mcp', { file: configFile }) }}</p>
+
+<table class="data fullwidth">
+    <tbody>
+    {% for check in checks %}
+        <tr>
+            <th scope="row" style="width: 12rem">
+                <span class="status {{ check.level.value == 'ok' ? 'green' : (check.level.value == 'error' ? 'red' : (check.level.value == 'warning' ? 'orange' : '')) }}"></span>
+                {{ check.label }}
+            </th>
+            <td>
+                {{ check.message }}
+                {% if check.fix %}<br><strong>{{ 'Fix:'|t('mcp') }}</strong> {{ check.fix }}{% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+{% js %}
+(() => {
+    const button = document.getElementById({{ buttonId|json_encode|raw }});
+    const spinner = document.getElementById({{ 'mcp-check-spinner'|namespaceInputId|json_encode|raw }});
+    const result = document.getElementById({{ resultId|json_encode|raw }});
+    const classes = { ok: 'green', warning: 'orange', error: 'red' };
+
+    const show = (level, message, fix) => {
+        result.replaceChildren();
+        const dot = document.createElement('span');
+        dot.className = 'status ' + (classes[level] || '');
+        result.append(dot, document.createTextNode(message));
+        if (fix) {
+            const strong = document.createElement('strong');
+            strong.textContent = {{ 'Fix:'|t('mcp')|json_encode|raw }} + ' ';
+            result.append(document.createElement('br'), strong, document.createTextNode(fix));
+        }
+        result.classList.remove('hidden');
+    };
+
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        spinner.classList.remove('hidden');
+        try {
+            const { data } = await Craft.sendActionRequest('POST', 'mcp/connect/check');
+            show(data.level, data.message, data.fix);
+        } catch (e) {
+            show('error', {{ 'The check could not run.'|t('mcp')|json_encode|raw }}, null);
+        } finally {
+            button.disabled = false;
+            spinner.classList.add('hidden');
+        }
+    });
+})();
+{% endjs %}

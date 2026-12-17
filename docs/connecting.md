@@ -15,19 +15,15 @@ Clients that sign in with OAuth use Craft's **Authorization Endpoint**: Settings
 
 Open the endpoint in a browser to see the exact URL, together with ready-made setup commands for several clients.
 
-### The AI assistants page
+### The plugin's settings screen
 
-The plugin adds an **AI assistants** page to the control panel's sidebar, for the people who will connect. It shows:
+Settings → Plugins → Craft MCP opens on three tabs:
 
-- the URL, with a copy button
-- step-by-step instructions for Claude, ChatGPT and Claude Code, with the Claude Code command ready to copy
-- a **Check connection** button
+- **Connect**: the URL with a copy button, then a block each for Claude, ChatGPT and Claude Code with the steps to follow. The Claude Code command is ready to copy
+- **Status**: a **Check connection** button and the setup checks. The check sends the request a client opens with and expects Craft's login challenge back. It names the cause when something in front of Craft refuses it, such as a cache like Varnish answering 405 to POST. It only calls a host named in the site's configuration
+- **Settings**: the plugin's settings
 
-The check sends the request a client opens with and expects Craft's login challenge back. It names the cause when a proxy refuses it: a cache such as Varnish answering 405 to POST is the common one.
-
-Editors reach the page with the **Access Craft MCP** permission. Admins also see the setup checks there. The page is in English and Dutch.
-
-If the endpoint is inside the control panel, only users with control panel access can connect.
+The tabs are in English and Dutch. Where admin changes are off, the Settings tab is read-only; Connect and Status keep working.
 
 ## Claude (web, Desktop and mobile)
 

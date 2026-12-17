@@ -1,4 +1,4 @@
-{# The plugin's settings. config/{{ configFile }} wins over what is stored here, as Craft's own config files do; a setting it sets is shown but cannot be changed. Below: whether Craft's MCP server and the plugin work together. #}
+{# The Settings tab. config/{{ configFile }} wins over what is stored here, as Craft's own config files do; a setting it sets is shown but cannot be changed. #}
 {% import '_includes/forms' as forms %}
 
 
@@ -86,25 +86,3 @@
     disabled: overrides.previewTokenDuration is defined,
     warning: overrides.previewTokenDuration ?? null,
 }) }}
-
-<hr>
-
-<h2>{{ 'Setup checks'|t('mcp') }}</h2>
-<p>{{ 'Whether Craft’s MCP server and this plugin work together. These use the settings in effect, including config/{file}.'|t('mcp', { file: configFile }) }}</p>
-
-<table class="data fullwidth">
-    <tbody>
-    {% for check in checks %}
-        <tr>
-            <th scope="row" style="width: 12rem">
-                <span class="status {{ check.level.value == 'ok' ? 'green' : (check.level.value == 'error' ? 'red' : (check.level.value == 'warning' ? 'orange' : '')) }}"></span>
-                {{ check.label }}
-            </th>
-            <td>
-                {{ check.message }}
-                {% if check.fix %}<br><strong>{{ 'Fix:'|t('mcp') }}</strong> {{ check.fix }}{% endif %}
-            </td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>

@@ -1,0 +1,53 @@
+{# The Connect tab: what to paste where, per AI assistant. #}
+{% import '_includes/forms' as forms %}
+
+{% set card = 'border: 1px solid var(--hairline-color); border-radius: var(--large-border-radius); padding: var(--l) var(--xl); margin-top: var(--l);' %}
+
+<p>{{ 'Connect Claude, ChatGPT or another AI assistant to this site. The assistant works with each person’s own Craft account: it sees and changes only what that account is allowed to.'|t('mcp') }}</p>
+
+{% if not enabled %}
+    <p class="warning with-icon">
+        {{ 'The MCP server is off, so no assistant can connect yet. Turn it on under <a href="{url}">Settings → MCP</a>.'|t('mcp', { url: url('settings/mcp') })|raw }}
+    </p>
+{% endif %}
+
+{{ forms.copytextField({
+    label: 'Server address'|t('mcp'),
+    instructions: 'Paste this address into the AI assistant.'|t('mcp'),
+    id: 'mcp-url',
+    value: url,
+    class: 'code',
+}) }}
+
+<section style="{{ card }}">
+    <h2>{{ 'Claude'|t('mcp') }}</h2>
+    <p class="light">{{ 'claude.ai, Claude Desktop and the mobile apps'|t('mcp') }}</p>
+    <ol>
+        <li>{{ 'In Claude, open <strong>Settings → Connectors</strong> and click <strong>Add custom connector</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Give it a name, paste the server address and click <strong>Add</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Click <strong>Connect</strong>, log in to Craft and allow access.'|t('mcp')|raw }}</li>
+    </ol>
+    <p>{{ 'A connector added on claude.ai also works in Claude Desktop and the mobile apps.'|t('mcp') }}</p>
+    <p><strong>{{ 'Team or Enterprise plan:'|t('mcp') }}</strong> {{ 'an owner first adds the connector under <strong>Organization settings → Connectors</strong>. Every member then clicks Connect and logs in with their own Craft account.'|t('mcp')|raw }}</p>
+</section>
+
+<section style="{{ card }}">
+    <h2>{{ 'ChatGPT'|t('mcp') }}</h2>
+    <ol>
+        <li>{{ 'Go to <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">chatgpt.com/plugins</a>, click <strong>+</strong> and choose <strong>Add custom MCP server</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Give it a name, choose <strong>Public endpoint</strong> as the connection and paste the server address. Choose OAuth for authentication.'|t('mcp')|raw }}</li>
+        <li>{{ 'Tick <strong>I understand and want to continue</strong> and click <strong>Create as a plugin</strong>.'|t('mcp')|raw }}</li>
+        <li>{{ 'Log in to Craft and allow access.'|t('mcp') }}</li>
+    </ol>
+</section>
+
+<section style="{{ card }}">
+    <h2>{{ 'Claude Code'|t('mcp') }}</h2>
+    {{ forms.copytextField({
+        label: 'Run in a terminal'|t('mcp'),
+        id: 'mcp-claude-code',
+        value: claudeCode,
+        class: 'code',
+    }) }}
+    <p>{{ 'Then type <code>/mcp</code> in Claude Code, choose the server and log in to Craft.'|t('mcp')|raw }}</p>
+</section>
