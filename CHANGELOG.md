@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-17
+
 ### Security
 
 - The connection check on the AI assistants page only calls a host named in the site's configuration (a site base URL or `baseCpUrl`). Craft builds the server's address from the request's own host where none is configured, so a forged Host header could have pointed the check at another machine. Where no host is configured, the page says the check was skipped and why
