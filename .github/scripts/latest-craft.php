@@ -37,6 +37,13 @@ $root = dirname(__DIR__, 2);
 $manifest = json_decode((string) file_get_contents($root . '/composer.json'), true);
 $constraint = $manifest['require']['craftcms/cms'] ?? fail('composer.json does not require craftcms/cms');
 
+// Resolved for the lowest PHP the plugin supports, not for whatever PHP runs
+// this script: a newer local PHP than Craft's dependencies allow yet would
+// otherwise refuse a release that installs fine everywhere it is supported.
+preg_match('/(\d+\.\d+)/', (string) ($manifest['require']['php'] ?? ''), $php)
+    || fail('composer.json does not require a php version');
+$platformPhp = $php[1] . '.0';
+
 preg_match_all('/\^(\d+)/', $constraint, $majors);
 if ($majors[1] === []) {
     fail("cannot read the supported Craft majors from \"{$constraint}\"");
@@ -62,7 +69,10 @@ foreach (array_unique($majors[1]) as $major) {
         'require' => ['craftcms/cms' => $latest, 'stimmt/craft-mcp' => '*@dev'],
         'repositories' => [['type' => 'path', 'url' => $root]],
         'prefer-stable' => true,
-        'config' => ['allow-plugins' => ['craftcms/plugin-installer' => true, 'yiisoft/yii2-composer' => true]],
+        'config' => [
+            'allow-plugins' => ['craftcms/plugin-installer' => true, 'yiisoft/yii2-composer' => true],
+            'platform' => ['php' => $platformPhp],
+        ],
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
     [$code, $output] = composer('update --dry-run --no-progress', $project);
