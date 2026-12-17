@@ -91,3 +91,30 @@ it('validates the switches as booleans', function () {
 
     expect($settings->validate(['enabled', 'enableDangerousTools']))->toBeTrue();
 });
+
+// What the settings screen posts: lightswitches as "1" or "", an empty
+// checkbox list as "", numbers as strings. Craft's Model typecasts them to
+// the declared types; this pins that the save path keeps working.
+it('takes the values the settings screen posts', function () {
+    $settings = new Settings();
+    $settings->setAttributes([
+        'enabled' => '',
+        'enableDangerousTools' => '1',
+        'disabledTools' => '',
+        'maxResponseBytes' => '2048',
+        'previewTokenDuration' => '',
+        'entryWriteMode' => 'draft',
+    ], false);
+
+    expect($settings->enabled)->toBeFalse()
+        ->and($settings->enableDangerousTools)->toBeTrue()
+        ->and($settings->disabledTools)->toBe([])
+        ->and($settings->maxResponseBytes)->toBe(2048)
+        ->and($settings->previewTokenDuration)->toBeNull()
+        ->and($settings->entryWriteMode)->toBe('draft')
+        ->and($settings->validate())->toBeTrue();
+
+    $settings->setAttributes(['disabledTools' => ['stimmt_tinker'], 'previewTokenDuration' => '600'], false);
+    expect($settings->disabledTools)->toBe(['stimmt_tinker'])
+        ->and($settings->previewTokenDuration)->toBe(600);
+});

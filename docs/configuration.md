@@ -7,11 +7,11 @@ Two parts of the install are configured in different places:
 | Craft's MCP server: on/off, endpoint paths, public server | **Settings → MCP** in the control panel (stored in project config) |
 | Craft's MCP server instructions and filters | `config/mcp.php` (`instructions`, `filters` only) |
 | Craft's OAuth: signing keys, token lifetimes, allowed redirect domains | `config/oauth.php` |
-| This plugin | `config/craft-mcp.php` |
+| This plugin | **Settings → Plugins → Craft MCP** (stored in project config), and `config/craft-mcp.php`, which wins per environment |
 
 **Do not put plugin settings in `config/mcp.php`.** Since Craft 5.12 that file configures Craft's own MCP server, which fails on keys it does not know. `php craft mcp/check` reports any that are left there.
 
-The plugin's settings screen in the control panel is read-only: it shows the same report as `php craft mcp/check` and points at `config/craft-mcp.php`.
+The plugin's settings screen (**Settings → Plugins → Craft MCP**) edits every setting below and shows the same report as `php craft mcp/check`. Saved settings go to project config, so commit `config/project` afterwards, as with any plugin setting. `config/craft-mcp.php` overrides them for its environment: a setting it sets is shown locked, with a note, and a save keeps the stored value rather than dropping it. Where admin changes are off (usually production), the screen is read-only. Production also keeps the dangerous tools off unless `config/craft-mcp.php` turns them on, whatever the screen stored.
 
 ## `config/craft-mcp.php`
 

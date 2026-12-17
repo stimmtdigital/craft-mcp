@@ -19,6 +19,7 @@ use stimmt\craft\Mcp\enums\Edition;
 use stimmt\craft\Mcp\integration\Capabilities;
 use stimmt\craft\Mcp\integration\Gate;
 use stimmt\craft\Mcp\integration\Instructions;
+use stimmt\craft\Mcp\integration\SettingsForm;
 use stimmt\craft\Mcp\integration\Status;
 use stimmt\craft\Mcp\models\Settings;
 use stimmt\craft\Mcp\writes\EntryWriteAdapter;
@@ -53,6 +54,12 @@ class Mcp extends BasePlugin {
     public string $schemaVersion = '2.0.1';
 
     public bool $hasCpSettings = true;
+
+    /**
+     * Shown with disabled inputs where admin changes are off (production),
+     * so the setup checks stay reachable there.
+     */
+    public bool $hasReadOnlyCpSettings = true;
 
     private static ?Settings $loadedSettings = null;
 
@@ -128,9 +135,16 @@ class Mcp extends BasePlugin {
             return null;
         }
 
+        $stored = $this->getSettings();
+
         return $view->renderTemplate('mcp/_settings', [
             'checks' => Status::run(),
             'configFile' => self::CONFIG_FILE,
+            'settings' => $stored,
+            'effective' => self::settings(),
+            'overrides' => SettingsForm::overrides(array_keys(self::configFileValues()), self::environment() === 'production'),
+            'toolOptions' => SettingsForm::toolOptions(Capabilities::all()),
+            'isPro' => self::currentEdition()->atLeast(Edition::Pro),
         ]);
     }
 
@@ -143,9 +157,12 @@ class Mcp extends BasePlugin {
             return self::$loadedSettings;
         }
 
+        // A copy: Craft saves the plugin's own settings model when the
+        // settings screen is submitted, and overrides from the config file or
+        // the production defaults must never be written back into it.
         $settings = self::getInstance()?->getSettings();
 
-        return self::$loadedSettings = self::applyConfigOverrides($settings instanceof Settings ? $settings : new Settings());
+        return self::$loadedSettings = self::applyConfigOverrides($settings instanceof Settings ? clone $settings : new Settings());
     }
 
     /**
@@ -164,23 +181,31 @@ class Mcp extends BasePlugin {
     private static function applyConfigOverrides(Settings $settings): Settings {
         $settings = self::applyProductionDefaults($settings);
 
-        $path = Craft::$app->getPath()->getConfigPath() . '/' . self::CONFIG_FILE;
-        if (!file_exists($path)) {
-            return $settings;
-        }
-
-        $config = require $path;
-        if (!is_array($config)) {
-            return $settings;
-        }
-
-        foreach (self::resolveEnvironmentConfig($config, self::environment()) as $key => $value) {
-            if (is_string($key) && property_exists($settings, $key)) {
-                $settings->$key = $value;
-            }
+        foreach (self::configFileValues() as $key => $value) {
+            $settings->$key = $value;
         }
 
         return $settings;
+    }
+
+    /**
+     * The settings config/craft-mcp.php sets for this environment, limited to
+     * real settings. They win over what the control panel stored.
+     *
+     * @return array<string, mixed>
+     */
+    public static function configFileValues(): array {
+        $path = Craft::$app->getPath()->getConfigPath() . '/' . self::CONFIG_FILE;
+        $config = file_exists($path) ? require $path : null;
+        if (!is_array($config)) {
+            return [];
+        }
+
+        return array_filter(
+            self::resolveEnvironmentConfig($config, self::environment()),
+            static fn (mixed $value, int|string $key): bool => is_string($key) && property_exists(Settings::class, $key),
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 
     /**

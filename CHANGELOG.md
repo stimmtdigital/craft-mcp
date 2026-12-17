@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The plugin's settings can be changed in the control panel, under Settings → Plugins → Craft MCP: the plugin's tools on or off, dangerous tools, entry writes (live or draft, Pro), which tools to disable (tools of plugins not yet installed included), the largest response and the preview link lifetime. Saved settings go to project config, as Craft's own settings do. `config/craft-mcp.php` still wins for its environment: a setting it sets is shown locked, with a note, and keeps its stored value through a save. The setup checks stay on the same screen
+- The settings screen is shown read-only where admin changes are off, so the setup checks are reachable in production too
+
+### Fixed
+
+- Saving the plugin's settings could have written the values from `config/craft-mcp.php` and the production defaults into project config: they were applied to Craft's own copy of the settings in memory. They now apply to a copy
+
 ## [2.1.0] - 2026-12-09
 
 ### Added

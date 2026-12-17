@@ -1,7 +1,96 @@
-{# Read-only: the plugin is configured in config/{{ configFile }}. This screen reports whether Craft's MCP server and the plugin work together. #}
-{% set icons = { ok: 'check', info: 'info', warning: 'alert', error: 'alert' } %}
+{# The plugin's settings. config/{{ configFile }} wins over what is stored here, as Craft's own config files do; a setting it sets is shown but cannot be changed. Below: whether Craft's MCP server and the plugin work together. #}
+{% import '_includes/forms' as forms %}
 
-<p>{{ 'Settings live in {file}. This screen checks that Craft’s MCP server and this plugin work together.'|t('mcp', { file: '<code>config/' ~ configFile ~ '</code>' })|raw }}</p>
+
+{# Craft stores only the settings that are posted. A locked field is shown
+   under another name and its stored value posted in hidden inputs, so a save
+   keeps it instead of dropping it from project config for every environment.
+   (The renamed field matters: a disabled checkbox list still posts an empty
+   hidden value that would overwrite the stored list.) #}
+{% set locked = overrides|keys|merge(isPro or overrides.entryWriteMode is defined ? [] : ['entryWriteMode']) %}
+{% for key in locked %}
+    {% set stored = attribute(settings, key) %}
+    {% if stored is iterable %}
+        {{ hiddenInput(key, '') }}
+        {% for item in stored %}{{ hiddenInput(key ~ '[]', item) }}{% endfor %}
+    {% elseif stored is same as(true) or stored is same as(false) %}
+        {{ hiddenInput(key, stored ? '1' : '') }}
+    {% else %}
+        {{ hiddenInput(key, stored) }}
+    {% endif %}
+{% endfor %}
+
+<p>{{ 'Settings saved here apply to every environment. Anything set in {file} overrides them for that environment.'|t('mcp', { file: '<code>config/' ~ configFile ~ '</code>' })|raw }}</p>
+
+{{ forms.lightswitchField({
+    label: 'Add the plugin’s tools'|t('mcp'),
+    instructions: 'Adds the stimmt_ tools to Craft’s own MCP server. Off leaves Craft’s server as it is.'|t('mcp'),
+    name: 'enabled' in locked ? 'locked-enabled' : 'enabled',
+    on: settings.enabled,
+    disabled: overrides.enabled is defined,
+    warning: overrides.enabled ?? null,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Dangerous tools'|t('mcp'),
+    instructions: 'Tools that run PHP, write through SQL or GraphQL, or create backups: stimmt_tinker, stimmt_db_query, stimmt_graphql_execute, stimmt_backups_create. Admins only either way.'|t('mcp'),
+    name: 'enableDangerousTools' in locked ? 'locked-enableDangerousTools' : 'enableDangerousTools',
+    on: settings.enableDangerousTools,
+    disabled: overrides.enableDangerousTools is defined,
+    warning: overrides.enableDangerousTools ?? null,
+}) }}
+
+{{ forms.selectField({
+    label: 'Entry writes'|t('mcp'),
+    instructions: (isPro
+        ? 'How agent writes through Craft’s elements_create and elements_update land. “Draft” puts every write on a draft for a person to review; an agent can still pick the other mode for one write.'
+        : 'Pro only. On Lite, entry writes keep Craft’s own behaviour.')|t('mcp'),
+    name: 'entryWriteMode' in locked ? 'locked-entryWriteMode' : 'entryWriteMode',
+    options: [
+        { label: 'Live (Craft’s default)'|t('mcp'), value: 'live' },
+        { label: 'Draft'|t('mcp'), value: 'draft' },
+    ],
+    value: settings.entryWriteMode,
+    disabled: overrides.entryWriteMode is defined or not isPro,
+    warning: overrides.entryWriteMode ?? null,
+}) }}
+
+{{ forms.checkboxSelectField({
+    label: 'Disabled tools'|t('mcp'),
+    instructions: 'Tools to leave out of Craft’s MCP server. Tools of plugins that are not installed are listed too, so they can be turned off ahead of time.'|t('mcp'),
+    name: 'disabledTools' in locked ? 'locked-disabledTools' : 'disabledTools',
+    options: toolOptions,
+    values: settings.disabledTools,
+    disabled: overrides.disabledTools is defined,
+    warning: overrides.disabledTools ?? null,
+}) }}
+
+{{ forms.textField({
+    label: 'Largest response'|t('mcp'),
+    instructions: 'In bytes. List-shaped tools above this size refuse and ask for a narrower request.'|t('mcp'),
+    name: 'maxResponseBytes' in locked ? 'locked-maxResponseBytes' : 'maxResponseBytes',
+    type: 'number',
+    min: 1024,
+    value: settings.maxResponseBytes,
+    disabled: overrides.maxResponseBytes is defined,
+    warning: overrides.maxResponseBytes ?? null,
+}) }}
+
+{{ forms.textField({
+    label: 'Preview link lifetime'|t('mcp'),
+    instructions: 'In seconds, at least 60. Empty uses Craft’s defaultTokenDuration.'|t('mcp'),
+    name: 'previewTokenDuration' in locked ? 'locked-previewTokenDuration' : 'previewTokenDuration',
+    type: 'number',
+    min: 60,
+    value: settings.previewTokenDuration,
+    disabled: overrides.previewTokenDuration is defined,
+    warning: overrides.previewTokenDuration ?? null,
+}) }}
+
+<hr>
+
+<h2>{{ 'Setup checks'|t('mcp') }}</h2>
+<p>{{ 'Whether Craft’s MCP server and this plugin work together. These use the settings in effect, including config/{file}.'|t('mcp', { file: configFile }) }}</p>
 
 <table class="data fullwidth">
     <tbody>

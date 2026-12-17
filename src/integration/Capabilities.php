@@ -75,6 +75,16 @@ final class Capabilities {
     ];
 
     /**
+     * Every capability class, whether its plugin is installed or not: the
+     * settings screen lists all tools so one can be disabled ahead of time.
+     *
+     * @return list<class-string>
+     */
+    public static function all(): array {
+        return [...self::CORE, ...self::OPTIONAL];
+    }
+
+    /**
      * @param (Closure(class-string): bool)|null $isAvailable defaults to each class's own isAvailable()
      * @return list<class-string>
      */
