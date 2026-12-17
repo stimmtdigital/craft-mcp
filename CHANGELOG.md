@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-17
+
 ### Added
 
 - An **AI assistants** page in the control panel's sidebar, for the people who connect an assistant to the site. It shows:
