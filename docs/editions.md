@@ -30,6 +30,7 @@ Everything in Lite, plus:
 | `stimmt_redirects_404s` | Retour's most frequent 404s, with a suggested redirect target (Retour 5) |
 | `stimmt_seo_gaps` | Entries with missing or too long SEO metadata, as SEOmatic resolves it (SEOmatic 5) |
 | `stimmt_forms_failures` | Formie submissions whose integrations or notifications failed (Formie 4) |
+| `stimmt_formie_forms_get`, `stimmt_formie_forms_save` | Build and change Formie forms, after a dry run; notifications and integrations stay in the form builder (Formie 4) |
 | `stimmt_entries_copy_to_site` | Copy an entry's per-site field values to another site, as a draft |
 | `stimmt_nested_entries_create` | Add one Matrix block without resending the field's other blocks |
 | `stimmt_nested_entries_move` | Move one Matrix block to a new position |

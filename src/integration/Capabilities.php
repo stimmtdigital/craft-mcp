@@ -15,6 +15,7 @@ use stimmt\craft\Mcp\capabilities\DebugTools;
 use stimmt\craft\Mcp\capabilities\DependencyTools;
 use stimmt\craft\Mcp\capabilities\EntryTools;
 use stimmt\craft\Mcp\capabilities\EntryWorkflowTools;
+use stimmt\craft\Mcp\capabilities\FormieFormTools;
 use stimmt\craft\Mcp\capabilities\FormieTools;
 use stimmt\craft\Mcp\capabilities\GlobalSetTools;
 use stimmt\craft\Mcp\capabilities\GraphqlTools;
@@ -69,6 +70,7 @@ final class Capabilities {
      */
     public const array OPTIONAL = [
         CommerceTools::class,
+        FormieFormTools::class,
         FormieTools::class,
         RetourTools::class,
         SeomaticTools::class,

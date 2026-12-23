@@ -73,6 +73,7 @@ These exist only when the plugin is installed and enabled: if one is not in your
 - `stimmt_redirects_404s` (Retour): the most-hit missing URLs. `suggestion` is a guess by slug similarity; present it as one, and let the person decide on any redirect. `hits` is a lifetime count.
 - `stimmt_seo_gaps` (SEOmatic): entries with missing or too long SEO metadata. `limit` is entries scanned (at most 50). A `flag` severity (noindex on a live entry) may be deliberate; ask rather than call it an error.
 - `stimmt_forms_failures` (Formie, admins only): failed CRM, webhook and email deliveries per submission. It never returns submitted values; do not try to get them another way. Retrying happens in Formie's control panel.
+- `stimmt_formie_forms_get` and `stimmt_formie_forms_save` (Formie): build and change forms. Start from the form that comes closest, change the definition, and save without `apply` first: show the person the plan, especially `removedFields`, before saving with `apply`. Never set `allowFieldRemoval` without their go-ahead; it deletes what was submitted in those fields. Notifications and integrations cannot be set here; tell the person to add them in the form builder.
 
 ## Categories and global sets
 

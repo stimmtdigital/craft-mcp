@@ -1,14 +1,16 @@
 # Plugin Integration Tools
 
-Reads for three widely used third-party plugins: Retour's 404 statistics, SEOmatic's resolved SEO metadata, and Formie's failed form deliveries. Craft's own MCP server has no tools for any of them.
+Tools for three widely used third-party plugins: Retour's 404 statistics, SEOmatic's resolved SEO metadata, and Formie's failed form deliveries and its forms themselves. Craft's own MCP server has no tools for any of them, and Formie's own MCP tools only read forms.
 
-All three only read. Pro edition. None is dangerous.
+All are Pro. `stimmt_formie_forms_save` is the only one that writes. None is dangerous.
 
 | Tool | Plugin | Scope | Edition |
 |------|--------|-------|---------|
 | [`stimmt_redirects_404s`](#stimmt_redirects_404s) | Retour 5 | read | Pro |
 | [`stimmt_seo_gaps`](#stimmt_seo_gaps) | SEOmatic 5 | read | Pro |
 | [`stimmt_forms_failures`](#stimmt_forms_failures) | Formie 4 | admin | Pro |
+| [`stimmt_formie_forms_get`](#stimmt_formie_forms_get) | Formie 4 | read | Pro |
+| [`stimmt_formie_forms_save`](#stimmt_formie_forms_save) | Formie 4 | write | Pro |
 
 ## When they appear
 
@@ -19,6 +21,7 @@ Each tool is registered only when its plugin is installed, **enabled**, and on t
 | `stimmt_redirects_404s` | Retour is enabled at version 5.0.0 or later |
 | `stimmt_seo_gaps` | SEOmatic is enabled at version 5.0.0 or later |
 | `stimmt_forms_failures` | Formie is enabled at version 4.0.0 or later **and** Formie's delivery attempts table exists. A site that updated Formie but has not run its migrations yet does not get the tool until `php craft up` has run |
+| `stimmt_formie_forms_get`, `stimmt_formie_forms_save` | Formie is enabled at version 4.0.0 or later |
 
 Craft Commerce tools are registered the same way, whenever Commerce is installed and enabled; see [Commerce](commerce.md).
 
@@ -123,3 +126,45 @@ A failure that a later attempt of the same delivery retried successfully is left
 Admin-only, because every row is a submission and so a person. The tool returns ids, the form, the integration and the error text, **never a submitted value**: the attempt's sent data, the response and diagnostics are not read into the result. CRMs and mail providers often echo the rejected record in their errors, so email addresses and phone numbers in the error text are replaced with `[email]` and `[phone]`. That is a best-effort filter, not an anonymiser. When Formie stored only a truncated result, the error says so instead of showing the cut-off payload.
 
 The tool only reads. Retry from the submission in Formie's control panel.
+
+---
+
+## stimmt_formie_forms_get
+
+The full definition of a Formie form, in the format of Formie's own import and export (Formie → Settings → Import/Export): pages, rows, fields with their settings, and the form's settings. It is the starting point for `stimmt_formie_forms_save`: copy a form that comes close and change what you need.
+
+Example question: *"Make a form like the contact form, for training sign-ups."*
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `handle` | string | required | Form handle. An unknown handle is refused with the handles that exist |
+
+Returns `handle` and `definition`. Notifications and the form's integration settings are left out: they are managed in the form builder.
+
+Needs Formie's **Manage forms** permission for that form.
+
+## stimmt_formie_forms_save
+
+Creates a Formie form, or replaces an existing one, from a definition. Formie's own import does the saving, so the result is what an import in the control panel would give.
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `definition` | object | required | The definition, as `stimmt_formie_forms_get` returns it. A new form needs `title` and `handle` |
+| `handle` | string | null | The form to replace. Omit to create a new form |
+| `apply` | bool | false | Save for real. Without it nothing is saved and Formie's plan is returned |
+| `allowFieldRemoval` | bool | false | Allow the save to remove fields, and every value submitted in them |
+
+Returns `action` (`create` or `update`), `heldBack`, `plan` and `saved`. A saved form also returns `form` (`id`, `handle`, `title`, `cpEditUrl`) and Formie's `warnings`.
+
+`plan` is Formie's dry run: `changes` (fields added, retained and removed), `removedFields`, `missingTypes`, `deniedGroup` and `warnings`. The save is refused when:
+
+- it would remove fields and `allowFieldRemoval` is not set: a removed field takes its submitted values with it
+- the definition uses field types this install does not have
+- it would move the form into a form group the user may not manage
+- a new form's handle is already taken, since Formie's import would replace that form
+
+**Notifications and integrations are never changed.** Both send submissions somewhere, so an agent acting on text it read elsewhere could otherwise mail every submission to an outside address or switch on a webhook. An update keeps the form's own; a new form has none. `heldBack` lists what the definition tried to change there: `notifications` and `settings.integrations`.
+
+A new form appears on the site only once someone adds it to a page. A change to an existing form is live as soon as it is saved, which is why the tool shows the plan first.
+
+Needs Formie's **Import forms** permission, and **Manage forms** for the form being replaced, as Formie's own import does. Over HTTP it needs the `mcp:write` scope.

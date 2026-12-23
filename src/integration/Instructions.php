@@ -42,7 +42,7 @@ final class Instructions {
      */
     private static function editionLines(Edition $edition): array {
         if (!$edition->atLeast(Edition::Pro)) {
-            return ['- The plugin\'s Pro edition adds the site-management tools: draft review and validated publishing, content health (translation gaps, broken links, unused assets), a change feed, Retour/SEOmatic/Formie insights, a maintenance report, copying entries between sites and single Matrix-block tools. ' . Edition::UPGRADE_CTA];
+            return ['- The plugin\'s Pro edition adds the site-management tools: draft review and validated publishing, content health (translation gaps, broken links, unused assets), a change feed, Retour/SEOmatic/Formie insights, building Formie forms, a maintenance report, copying entries between sites and single Matrix-block tools. ' . Edition::UPGRADE_CTA];
         }
 
         return [
@@ -51,6 +51,7 @@ final class Instructions {
             '- Entry writes through elements_create and elements_update accept attributes.writeMode ("draft" or "live", default from the install\'s entryWriteMode setting) and attributes.expectedDateUpdated (refused if the entry changed since you read it); relation fields accept natural keys as well as ids. elements_schema notes say which mode this install uses.',
             '- Content health: stimmt_entries_untranslated finds translation gaps between sites, stimmt_links_broken finds links to deleted or unpublished content, stimmt_assets_unused finds files nothing refers to (never delete them without asking). stimmt_activity_recent shows who changed what.',
             '- Where Retour, SEOmatic or Formie is installed: stimmt_redirects_404s, stimmt_seo_gaps and stimmt_forms_failures. For a client report over a period, admins use stimmt_maintenance_report and summarise it.',
+            '- Where Formie is installed, stimmt_formie_forms_get and stimmt_formie_forms_save build and change forms, which Formie\'s own tools only read: start from a form that comes close, show the person the plan a save returns, then save with apply. Notifications and integrations stay in the form builder.',
             '- stimmt_entries_copy_to_site copies an entry to another site, and stimmt_nested_entries_create and stimmt_nested_entries_move add or reposition one Matrix block without rewriting the field.',
         ];
     }

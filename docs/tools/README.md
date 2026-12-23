@@ -83,6 +83,8 @@ A hidden tool is also not callable.
 | `stimmt_redirects_404s` | Retour's most-hit 404s, with a suggested entry to redirect to (Retour 5) | read | Pro | |
 | `stimmt_seo_gaps` | Live entries with missing or too long SEO metadata, as SEOmatic resolves it (SEOmatic 5) | read | Pro | |
 | `stimmt_forms_failures` | Formie submissions whose integrations or notifications failed, without submitted values (Formie 4) | admin | Pro | |
+| `stimmt_formie_forms_get` | A Formie form's definition: pages, fields and settings (Formie 4) | read | Pro | |
+| `stimmt_formie_forms_save` | Create or replace a Formie form from a definition, after a dry run; never changes notifications or integrations (Formie 4) | write | Pro | |
 
 "admin" means admin users only, with the `mcp:admin` scope over HTTP. "write" needs `mcp:write` or higher, "read" needs `mcp:read` or higher.
 

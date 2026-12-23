@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Building Formie forms (Pro).** Formie's own MCP tools only read forms; two tools now build and change them through Formie's own import and export:
+  - `stimmt_formie_forms_get` returns a form's definition: pages, fields and settings
+  - `stimmt_formie_forms_save` creates a form or replaces one from such a definition. Without `apply` it only returns Formie's dry run: fields added, kept and removed, and warnings. Removing a field deletes what was submitted in it, so that is refused unless `allowFieldRemoval` is set. A field type the install does not have, a form group the user may not manage, or a new form on a taken handle is refused too
+- Neither tool reads or changes a form's notifications or integrations, since both send submissions elsewhere. An update keeps the form's own, a new form has none, and the response lists what the definition tried to change. Formie's own permissions apply: **Import forms**, and **Manage forms** for the form
+
 ## [2.4.0] - 2026-12-17
 
 ### Changed

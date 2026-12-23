@@ -74,6 +74,7 @@ See [Connecting clients](docs/connecting.md). For editors: [Using Claude with yo
 | | `stimmt_commerce_order_statuses_list`, `stimmt_commerce_product_types_list` | read | Lite |
 | [Plugin integrations](docs/tools/integrations.md) | `stimmt_redirects_404s` (Retour), `stimmt_seo_gaps` (SEOmatic) | read | Pro |
 | | `stimmt_forms_failures` (Formie) | admin | Pro |
+| | `stimmt_formie_forms_get`, `stimmt_formie_forms_save` (Formie) | write | Pro |
 
 What these add that Craft's own MCP server does not do:
 

@@ -9,19 +9,17 @@ use craft\mcp\attributes\RequiresAdmin;
 use DateTimeImmutable;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
 use stimmt\craft\Mcp\attributes\RequiresEdition;
 use stimmt\craft\Mcp\enums\Edition;
 use stimmt\craft\Mcp\integrations\formie\DeliveryFailures;
 use stimmt\craft\Mcp\integrations\formie\FailureRow;
+use stimmt\craft\Mcp\integrations\formie\Forms;
 use stimmt\craft\Mcp\integrations\Lookback;
 use stimmt\craft\Mcp\integrations\PluginGate;
 use stimmt\craft\Mcp\support\Budget;
 use stimmt\craft\Mcp\support\Response;
 use stimmt\craft\Mcp\support\Window;
-use verbb\formie\elements\Form;
-use verbb\formie\Formie;
 use verbb\formie\services\DeliveryAttempts;
 
 /**
@@ -96,23 +94,6 @@ final readonly class FormieTools {
     }
 
     private function formId(?string $handle): ?int {
-        if ($handle === null) {
-            return null;
-        }
-
-        $form = Formie::$plugin->getForms()->getFormByHandle($handle);
-        if ($form !== null) {
-            return (int) $form->id;
-        }
-
-        $handles = array_map(
-            static fn (Form $form): string => (string) $form->handle,
-            Formie::$plugin->getForms()->getAllForms(),
-        );
-
-        throw new ToolCallException(
-            "Form '{$handle}' not found. "
-            . ($handles === [] ? 'This install has no forms.' : 'Available handles: ' . implode(', ', $handles) . '.'),
-        );
+        return $handle === null ? null : (int) Forms::byHandle($handle)->id;
     }
 }
