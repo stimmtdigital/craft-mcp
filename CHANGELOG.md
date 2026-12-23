@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-23
+
 ### Security
 
 - `stimmt_formie_forms_save` now passes a definition through an allowlist instead of removing only `notifications`:
