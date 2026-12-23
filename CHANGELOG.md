@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `stimmt_formie_forms_save` now passes a definition through an allowlist instead of removing only `notifications`:
+  - per-site overrides, which can carry notifications too, are no longer imported
+  - integration dispatch, redirects and the captcha switch keep the form's own values, like integrations already did; a new form gets Formie's defaults
+  - email and PDF template dependencies are dropped
+  - a save that would create a template, group or status is refused
+- The Formie tools need Formie 4.0.7 or later, the first release whose dry run reports the fields a save would remove. A dry run without that report now refuses the save instead of reading it as no removals, and a removal Formie names only by uid counts too
+- `stimmt_formie_forms_get` returns only what a save accepts, so a copied definition reports nothing in `heldBack` unless something was changed
+- `stimmt_nested_entries_create` and `stimmt_nested_entries_move` check the owner draft itself as well as its canonical entry. Before, a user without the peer-draft permissions could add or move blocks on someone else's draft
+- `stimmt_entries_copy_to_site` checks that the user may view the source entry, not only edit the target
+- Asset lists, such as `stimmt_assets_unused`, leave out other people's assets for users without `viewPeerAssets`
+- `stimmt_redirects_404s` needs Retour's **Dashboard** permission (`retour:dashboard`)
+
 ## [2.5.0] - 2026-12-23
 
 ### Added

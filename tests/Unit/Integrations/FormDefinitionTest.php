@@ -6,52 +6,98 @@ use Mcp\Exception\ToolCallException;
 use stimmt\craft\Mcp\integrations\formie\FormDefinition;
 
 /**
- * What an agent may change on a Formie form. Notifications and integrations
- * send submissions elsewhere, so a definition can never change them: the
- * failure this guards against is an agent adding a notification that mails
- * every submission to an outside address.
+ * What an agent may change on a Formie form. Notifications, integrations,
+ * redirects and captchas send submissions or visitors elsewhere, so a
+ * definition can never change them: the failure this guards against is an
+ * agent adding a notification that mails every submission to an outside
+ * address, or sending visitors to another site after they submit.
  */
 describe('FormDefinition::limit()', function () {
+    $current = [
+        'title' => 'Contact',
+        'handle' => 'contact',
+        'pages' => [['label' => 'Page 1']],
+        'settings' => json_encode([
+            'displayFormTitle' => false,
+            'integrations' => ['hubspot' => ['enabled' => true]],
+            'redirectUrl' => 'https://example.com/thanks',
+            'disableCaptchas' => false,
+        ]),
+        'notifications' => [['handle' => 'admin']],
+        'siteOverrides' => ['en' => ['notifications' => [['handle' => 'admin']]]],
+        'formTemplate' => ['handle' => 'default'],
+    ];
+
     it('drops notifications from what is imported, and says so', function () {
-        $limited = FormDefinition::limit(['title' => 'Contact', 'notifications' => [['handle' => 'leak', 'to' => 'x@evil.test']]], null, null);
+        $limited = FormDefinition::limit(['title' => 'Contact', 'notifications' => [['handle' => 'leak', 'to' => 'x@evil.test']]], null, 'new');
 
         expect($limited['definition'])->not->toHaveKey('notifications')
             ->and($limited['heldBack'])->toContain('notifications');
     });
 
-    it('keeps an existing form\'s integrations whatever the definition says', function () {
-        $current = ['hubspot' => ['enabled' => true]];
-        $limited = FormDefinition::limit(['settings' => ['integrations' => ['webhook' => ['enabled' => true]]]], 'contact', $current);
+    // Per-site overrides carry notifications too, as can any key Formie adds later.
+    it('passes only allowlisted top-level keys', function () {
+        $limited = FormDefinition::limit(['title' => 'X', 'siteOverrides' => ['en' => ['notifications' => [['to' => 'x@evil.test']]]], 'somethingNew' => 1], null, 'new');
 
-        expect($limited['definition']['settings']['integrations'])->toBe($current)
-            ->and($limited['heldBack'])->toContain('settings.integrations');
+        expect($limited['definition'])->not->toHaveKey('siteOverrides')
+            ->and($limited['definition'])->not->toHaveKey('somethingNew')
+            ->and($limited['heldBack'])->toBe(['siteOverrides', 'somethingNew']);
     });
 
-    it('starts a new form without integrations', function () {
-        $limited = FormDefinition::limit(['settings' => ['integrations' => ['webhook' => ['enabled' => true]]]], null, null);
+    it('keeps an existing form\'s integrations, redirect and captcha settings whatever the definition says', function () use ($current) {
+        $limited = FormDefinition::limit(['settings' => [
+            'displayFormTitle' => true,
+            'integrations' => ['webhook' => ['enabled' => true]],
+            'redirectUrl' => 'https://evil.test',
+            'disableCaptchas' => true,
+        ]], $current, 'contact');
 
-        expect($limited['definition']['settings']['integrations'])->toBe([]);
+        expect($limited['definition']['settings'])->toMatchArray([
+            'displayFormTitle' => true,
+            'integrations' => ['hubspot' => ['enabled' => true]],
+            'redirectUrl' => 'https://example.com/thanks',
+            'disableCaptchas' => false,
+        ])->and($limited['heldBack'])->toBe(['settings.disableCaptchas', 'settings.integrations', 'settings.redirectUrl']);
     });
 
-    it('reports nothing held back when the definition leaves both alone', function () {
-        $current = ['hubspot' => ['enabled' => true]];
+    it('starts a new form on Formie\'s defaults for the protected settings', function () {
+        $settings = FormDefinition::limit(['settings' => ['integrations' => ['webhook' => []], 'redirectUrl' => 'https://evil.test']], null, 'new')['definition']['settings'];
 
-        expect(FormDefinition::limit(['settings' => ['integrations' => $current]], 'contact', $current)['heldBack'])->toBe([]);
+        expect($settings)->toBe(['integrations' => []]);
     });
 
-    it('reads settings sent as Formie exports them, a JSON string', function () {
-        $limited = FormDefinition::limit(['settings' => '{"displayFormTitle":true}'], null, null);
+    // Formie leaves notifications and site overrides alone when an import
+    // does not carry them, and clears the template when it does not.
+    it('builds an update on the form\'s own export, without notifications or site overrides', function () use ($current) {
+        $definition = FormDefinition::limit(['pages' => [['label' => 'New']]], $current, 'contact')['definition'];
 
-        expect($limited['definition']['settings'])->toBe(['displayFormTitle' => true, 'integrations' => []]);
+        expect($definition['pages'])->toBe([['label' => 'New']])
+            ->and($definition['formTemplate'])->toBe(['handle' => 'default'])
+            ->and($definition)->not->toHaveKey('notifications')
+            ->and($definition)->not->toHaveKey('siteOverrides');
+    });
+
+    it('drops email and PDF template dependencies, which belong to notifications', function () {
+        $dependencies = FormDefinition::limit(['dependencies' => [
+            ['kind' => 'form', 'config' => []],
+            ['kind' => 'email', 'config' => []],
+            ['kind' => 'pdf', 'config' => []],
+        ]], null, 'new')['definition']['dependencies'];
+
+        expect(array_column($dependencies, 'kind'))->toBe(['form']);
+    });
+
+    it('reports nothing held back when the definition leaves protected parts alone', function () use ($current) {
+        expect(FormDefinition::limit(['title' => 'Contact', 'settings' => ['displayFormTitle' => true]], $current, 'contact')['heldBack'])->toBe([]);
     });
 
     it('refuses settings that are not JSON', function () {
-        FormDefinition::limit(['settings' => '{nope'], null, null);
+        FormDefinition::limit(['settings' => '{nope'], null, 'new');
     })->throws(ToolCallException::class, 'not valid JSON');
 
     // The handle picks the form Formie's import updates.
-    it('pins the handle of the form being updated', function () {
-        expect(FormDefinition::limit(['handle' => 'other'], 'contact', [])['definition']['handle'])->toBe('contact');
+    it('pins the handle of the form being updated', function () use ($current) {
+        expect(FormDefinition::limit(['handle' => 'other'], $current, 'contact')['definition']['handle'])->toBe('contact');
     });
 });
 
@@ -60,8 +106,9 @@ describe('FormDefinition::summarize() and refusal()', function () {
         'removals' => ['fields' => [], 'notifications' => []],
         'missingTypes' => [],
         'deniedGroup' => null,
+        'dependencies' => [],
         'warnings' => [],
-        'changes' => [],
+        'changes' => ['added' => [], 'retained' => [], 'removed' => []],
         ...$overrides,
     ]);
 
@@ -70,11 +117,21 @@ describe('FormDefinition::summarize() and refusal()', function () {
     });
 
     it('refuses to remove fields, and their submitted values, unless asked to', function () use ($plan) {
-        $summary = $plan(['removals' => ['fields' => ['Phone']]]);
+        $summary = $plan(['removals' => ['fields' => ['Phone']], 'changes' => ['removed' => ['uid-1']]]);
 
         expect(FormDefinition::refusal($summary, false))->toContain('Phone')
             ->and(FormDefinition::refusal($summary, true))->toBeNull();
     });
+
+    it('counts a removal Formie reports only by uid', function () use ($plan) {
+        expect(FormDefinition::refusal($plan(['changes' => ['removed' => ['uid-1']]]), false))->toContain('uid-1');
+    });
+
+    // Formie before 4.0.7 returns no removals. Reading that as "nothing removed"
+    // would let a save delete submitted values unasked.
+    it('refuses a plan that does not report removals, as Formie 4.0.6 returns it', function () {
+        FormDefinition::summarize(['warnings' => [], 'missingTypes' => [], 'dependencies' => [], 'changes' => ['added' => [], 'retained' => [], 'removed' => []]]);
+    })->throws(ToolCallException::class, '4.0.7');
 
     it('refuses field types this install does not have', function () use ($plan) {
         expect(FormDefinition::refusal($plan(['missingTypes' => ['verbb\\formie\\fields\\Signature']]), true))->toContain('Signature');
@@ -84,7 +141,8 @@ describe('FormDefinition::summarize() and refusal()', function () {
         expect(FormDefinition::refusal($plan(['deniedGroup' => 'Internal']), true))->toContain('Internal');
     });
 
-    it('tolerates a plan missing parts', function () {
-        expect(FormDefinition::summarize([]))->toMatchArray(['removedFields' => [], 'missingTypes' => [], 'deniedGroup' => null]);
+    it('refuses to create templates, groups or statuses', function () use ($plan) {
+        expect(FormDefinition::refusal($plan(['dependencies' => [['kind' => 'form', 'handle' => 'evil', 'action' => 'create']]]), true))->toContain("form 'evil'")
+            ->and(FormDefinition::refusal($plan(['dependencies' => [['kind' => 'form', 'handle' => 'default', 'action' => 'reuseUid']]]), true))->toBeNull();
     });
 });

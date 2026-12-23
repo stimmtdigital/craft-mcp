@@ -32,12 +32,16 @@ use yii\web\ForbiddenHttpException;
  * and the checks: Formie's "Import forms" permission and its per-form and
  * per-group "Manage forms" permissions, for the acting user.
  *
- * Notifications and integrations are held back (see FormDefinition), and a
- * save shows Formie's dry run first unless it is asked to apply.
+ * Notifications, integrations, redirects and captcha settings are held back
+ * (see FormDefinition), and a save shows Formie's dry run first unless it is
+ * asked to apply.
  */
 final readonly class FormieFormTools {
-    /** The major whose ImportExportHelper has importForUser() and planImport(). */
-    private const string MIN_VERSION = '4.0.0';
+    /**
+     * The first release whose planImport() reports the fields a save would
+     * remove, which the removal guard depends on.
+     */
+    private const string MIN_VERSION = '4.0.7';
 
     public static function isAvailable(): bool {
         return class_exists(ImportExportHelper::class) && PluginGate::enabledAtLeast('formie', self::MIN_VERSION);
@@ -49,7 +53,8 @@ final readonly class FormieFormTools {
         description: 'The full definition of a Formie form: pages, rows, fields with their settings, and form settings, in'
             . ' Formie\'s import/export format. Start here to build or change a form: copy a form that comes close,'
             . ' change what you need and save it with stimmt_formie_forms_save. Field types must be ones this install'
-            . ' already uses. Notifications and integrations are left out; they are managed in the form builder.',
+            . ' already uses. Notifications, integrations, redirects and captcha settings are left out; they are'
+            . ' managed in the form builder.',
         annotations: new ToolAnnotations(readOnlyHint: true, idempotentHint: true),
     )]
     #[RequiresEdition(Edition::Pro)]
@@ -60,11 +65,13 @@ final readonly class FormieFormTools {
         $form = Forms::byHandle($handle);
         $this->assertCanManage($form);
 
-        $definition = ImportExportHelper::generateFormExport($form);
-        unset($definition['notifications']);
-        $settings = $this->decode($definition['settings'] ?? []);
-        unset($settings['integrations']);
-        $definition['settings'] = $settings;
+        // Only what a save accepts, so a definition copied from here and sent
+        // back reports in heldBack nothing but what an agent tried to change.
+        $definition = array_intersect_key(
+            ImportExportHelper::generateFormExport($form),
+            array_flip([...FormDefinition::ALLOWED, 'handle']),
+        );
+        $definition['settings'] = array_diff_key($this->decode($definition['settings'] ?? []), array_flip(FormDefinition::PROTECTED_SETTINGS));
 
         return Budget::assert(['handle' => $form->handle, 'definition' => $definition]);
     }
@@ -76,8 +83,9 @@ final readonly class FormieFormTools {
             . ' stimmt_formie_forms_get returns. Without apply it only shows what Formie would do (fields added,'
             . ' changed and removed, warnings); show that to the person you work for, then save again with apply.'
             . ' Removing a field deletes what was submitted in it, so it is refused unless allowFieldRemoval is set.'
-            . ' Notifications and integrations are never changed here: an update keeps the form\'s own, a new form'
-            . ' has none. A new form appears on the site only once someone adds it to a page.',
+            . ' Notifications, integrations, redirects and captcha settings are never changed here: an update keeps'
+            . ' the form\'s own, a new form gets Formie\'s defaults. Only existing templates, groups and statuses can'
+            . ' be used. A new form appears on the site only once someone adds it to a page.',
         annotations: new ToolAnnotations(destructiveHint: true, idempotentHint: true, openWorldHint: false),
     )]
     #[RequiresEdition(Edition::Pro)]
@@ -93,7 +101,7 @@ final readonly class FormieFormTools {
     ): array {
         $existing = $this->target($definition, $handle);
 
-        $limited = FormDefinition::limit($definition, $existing?->handle, $existing === null ? null : $this->integrations($existing));
+        $limited = FormDefinition::limit($definition, $existing === null ? null : ImportExportHelper::generateFormExport($existing), $existing?->handle);
         $summary = FormDefinition::summarize($this->plan($limited['definition'], $existing));
         $refusal = FormDefinition::refusal($summary, $allowFieldRemoval);
 
@@ -163,15 +171,6 @@ final readonly class FormieFormTools {
         } catch (Throwable $exception) {
             throw new ToolCallException('Formie did not save the form: ' . $exception->getMessage(), 0, $exception);
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function integrations(Form $form): array {
-        $integrations = $this->decode(ImportExportHelper::generateFormExport($form)['settings'] ?? [])['integrations'] ?? [];
-
-        return is_array($integrations) ? $integrations : [];
     }
 
     /**

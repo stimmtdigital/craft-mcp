@@ -83,6 +83,10 @@ class NestedEntryTools {
         $writeMode = WriteParams::mode($mode);
 
         $ownerEntry = $this->ownerFor($owner, $site);
+        // The owner may be a draft, someone else's included: canSave on the
+        // draft applies the peer-draft permissions, on the canonical the
+        // section's own.
+        Authorization::assertCanSave($ownerEntry);
         Authorization::assertCanSave($ownerEntry->getCanonical());
 
         $matrix = $this->matrixField($ownerEntry->getFieldLayout(), $field);
@@ -142,6 +146,10 @@ class NestedEntryTools {
         $block = $this->blockFor($id, $site);
         $matrix = $this->matrixFieldOf($block);
         $ownerEntry = $this->ownerFor((int) $block->getOwnerId(), $site);
+        // The owner may be a draft, someone else's included: canSave on the
+        // draft applies the peer-draft permissions, on the canonical the
+        // section's own.
+        Authorization::assertCanSave($ownerEntry);
         Authorization::assertCanSave($ownerEntry->getCanonical());
 
         $target = $this->target($ownerEntry, $writeMode);

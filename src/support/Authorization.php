@@ -125,6 +125,10 @@ final class Authorization {
     private static function scopeAssets(AssetQuery $query): void {
         $ids = self::viewableIds($query->volumeId, 'viewAssets', Craft::$app->getVolumes()->getAllVolumes());
         $ids === [] ? $query->id(0) : $query->volumeId($ids);
+
+        // As for entries: viewAssets is per volume, and without
+        // viewPeerAssets a user may only see assets they uploaded.
+        $query->editable();
     }
 
     private static function scopeCategories(CategoryQuery $query): void {

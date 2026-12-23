@@ -21,7 +21,7 @@ Each tool is registered only when its plugin is installed, **enabled**, and on t
 | `stimmt_redirects_404s` | Retour is enabled at version 5.0.0 or later |
 | `stimmt_seo_gaps` | SEOmatic is enabled at version 5.0.0 or later |
 | `stimmt_forms_failures` | Formie is enabled at version 4.0.0 or later **and** Formie's delivery attempts table exists. A site that updated Formie but has not run its migrations yet does not get the tool until `php craft up` has run |
-| `stimmt_formie_forms_get`, `stimmt_formie_forms_save` | Formie is enabled at version 4.0.0 or later |
+| `stimmt_formie_forms_get`, `stimmt_formie_forms_save` | Formie is enabled at version 4.0.7 or later, the first whose dry run reports the fields a save would remove |
 
 Craft Commerce tools are registered the same way, whenever Commerce is installed and enabled; see [Commerce](commerce.md).
 
@@ -139,7 +139,7 @@ Example question: *"Make a form like the contact form, for training sign-ups."*
 |------|------|---------|-------------|
 | `handle` | string | required | Form handle. An unknown handle is refused with the handles that exist |
 
-Returns `handle` and `definition`. Notifications and the form's integration settings are left out: they are managed in the form builder.
+Returns `handle` and `definition`, holding only what `stimmt_formie_forms_save` accepts. Notifications, per-site overrides, integrations, redirects and captcha settings are left out: they are managed in the form builder.
 
 Needs Formie's **Manage forms** permission for that form.
 
@@ -161,9 +161,11 @@ Returns `action` (`create` or `update`), `heldBack`, `plan` and `saved`. A saved
 - it would remove fields and `allowFieldRemoval` is not set: a removed field takes its submitted values with it
 - the definition uses field types this install does not have
 - it would move the form into a form group the user may not manage
+- it would create a form template, form group or status rather than use an existing one
 - a new form's handle is already taken, since Formie's import would replace that form
+- Formie's dry run does not report removed fields at all, rather than taking that as none
 
-**Notifications and integrations are never changed.** Both send submissions somewhere, so an agent acting on text it read elsewhere could otherwise mail every submission to an outside address or switch on a webhook. An update keeps the form's own; a new form has none. `heldBack` lists what the definition tried to change there: `notifications` and `settings.integrations`.
+**Only the form's title, pages, fields and display settings can change.** A definition passes through an allowlist of top-level keys (`title`, `pages`, `settings`, the data retention and file upload options, and the form template, group and statuses). Within `settings`, integrations, integration dispatch, redirects and the captcha switch keep the form's own values; a new form gets Formie's defaults. Notifications, including those in per-site overrides, are never sent to the import, so Formie leaves them as they are. All of these send submissions or visitors somewhere, so an agent acting on text it read elsewhere could otherwise mail every submission to an outside address, switch on a webhook, redirect visitors to another site or turn off spam protection. `heldBack` lists what the definition tried to change anyway.
 
 A new form appears on the site only once someone adds it to a page. A change to an existing form is live as soon as it is saved, which is why the tool shows the plan first.
 

@@ -16,6 +16,7 @@ use stimmt\craft\Mcp\integrations\Lookback;
 use stimmt\craft\Mcp\integrations\PluginGate;
 use stimmt\craft\Mcp\integrations\retour\EntrySuggestions;
 use stimmt\craft\Mcp\integrations\retour\NotFoundStats;
+use stimmt\craft\Mcp\support\Authorization;
 use stimmt\craft\Mcp\support\Budget;
 use stimmt\craft\Mcp\support\Response;
 use stimmt\craft\Mcp\support\SiteResolver;
@@ -70,6 +71,7 @@ final readonly class RetourTools {
         #[Schema(description: 'Skip URLs a redirect already handles. Default true; pass false to audit those as well.')]
         bool $excludeHandled = true,
     ): array {
+        Authorization::assertCan('retour:dashboard', 'view Retour\'s 404 statistics');
         Window::assert($limit, $offset);
         $siteModel = SiteResolver::resolve($site);
         $since = Lookback::since($days, new DateTimeImmutable());

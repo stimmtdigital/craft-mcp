@@ -100,6 +100,9 @@ class EntryWorkflowTools {
         $source = $this->canonical($id, SiteResolver::resolve($fromSite), 'stimmt_entries_copy_to_site');
         $targetEntry = Lookup::canonical($id, $targetSite)
             ?? throw new ToolCallException("Entry {$id} does not exist on site '{$toSite}'; the section may not be enabled for it");
+        // The values come from the source site: being allowed to edit the
+        // target site says nothing about being allowed to read the source.
+        Authorization::assertCanView($source);
         Authorization::assertCanSave($targetEntry);
 
         $payload = $this->reader->read($source, $fromSite);
